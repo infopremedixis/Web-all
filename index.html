@@ -1,0 +1,1105 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-Medix 2025</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #fca311;
+            --info: #7209b7;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --background: #ffffff;
+            --text: #333333;
+            --diffusion-1: #4cc9f0;
+            --diffusion-2: #4895ef;
+            --diffusion-3: #4361ee;
+            --diffusion-4: #3a0ca3;
+            --diffusion-5: #7209b7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--diffusion-1) 0%, var(--diffusion-3) 50%, var(--diffusion-5) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--background);
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            margin: 10px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--diffusion-2);
+        }
+
+        .header h1 {
+            color: var(--diffusion-4);
+            font-size: 1.6rem;
+            margin-bottom: 4px;
+            font-weight: 900;
+        }
+
+        .header h2 {
+            color: var(--diffusion-5);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .social-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            text-decoration: none;
+            font-size: 0.7rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--diffusion-4);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: var(--diffusion-2);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #e50c6e;
+            transform: translateY(-1px);
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #e59400;
+            transform: translateY(-1px);
+        }
+
+        .login-container, .student-form-container, .quiz-container, .results-container, .confirmation-dialog {
+            display: none;
+        }
+
+        .active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 700;
+            color: var(--diffusion-4);
+            font-size: 0.8rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .question-menu {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 12px 0;
+            justify-content: center;
+        }
+
+        .question-number {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background-color: #f0f0f0;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            border: 1px solid #ddd;
+            font-size: 0.8rem;
+        }
+
+        .question-number.current {
+            border-color: var(--primary);
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .question-number.answered {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .question-number.skipped {
+            background-color: var(--warning);
+            color: white;
+            border-color: var(--warning);
+        }
+
+        .quiz-content {
+            margin: 15px 0;
+        }
+
+        .question {
+            font-weight: 900;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            color: var(--diffusion-4);
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            margin-bottom: 15px;
+        }
+
+        .option {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+
+        .option:hover {
+            background-color: #f8f9fa;
+            border-color: #bbb;
+        }
+
+        .option.selected {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            gap: 6px;
+        }
+
+        .navigation-buttons .btn {
+            flex: 1;
+        }
+
+        .progress-container {
+            margin: 12px 0;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background-color: #f0f0f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--diffusion-1) 0%, var(--diffusion-3) 100%);
+            border-radius: 8px;
+            transition: width 0.3s ease;
+        }
+
+        .timer-container {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--diffusion-4);
+        }
+
+        .timer {
+            font-size: 1rem;
+            color: var(--danger);
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.8rem;
+        }
+
+        .results-table th, .results-table td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .results-table th {
+            background-color: var(--diffusion-1);
+            color: white;
+        }
+
+        .results-table tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .reasoning-container {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .reasoning-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+            font-size: 0.8rem;
+        }
+
+        .reasoning-question {
+            font-weight: 900;
+            margin-bottom: 6px;
+            color: var(--diffusion-4);
+        }
+
+        .reasoning-answer {
+            color: var(--success);
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .icon {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .student-info {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 0.8rem;
+        }
+
+        .student-info h3 {
+            color: var(--diffusion-4);
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        .developer-options {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed #ccc;
+        }
+
+        .confirmation-dialog {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .confirmation-dialog h3 {
+            margin-bottom: 15px;
+            color: var(--diffusion-4);
+        }
+
+        .confirmation-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 1.4rem;
+            }
+            
+            .header h2 {
+                font-size: 1rem;
+            }
+            
+            .question {
+                font-size: 0.8rem;
+            }
+            
+            .social-buttons {
+                flex-direction: column;
+            }
+            
+            .question-number {
+                width: 24px;
+                height: 24px;
+                font-size: 0.7rem;
+            }
+
+            .navigation-buttons {
+                flex-wrap: wrap;
+            }
+            
+            .navigation-buttons .btn {
+                flex: 1 0 45%;
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Pre-Medix 2025</h1>
+            <h2>Test No: Pre-Medix-2030</h2>
+        </div>
+
+        <div class="social-buttons">
+            <a href="https://pre-medix.blogspot.com/?m=1" class="btn btn-primary">
+                <i class="fas fa-blog"></i>
+                Blogger
+            </a>
+            <a href="https://whatsapp.com/channel/0029VbBGhht7j6g3r478FG0i" class="btn btn-success">
+                <i class="fab fa-whatsapp"></i>
+                WhatsApp
+            </a>
+            <a href="mailto:info.premedixis@gmail.com" class="btn btn-warning">
+                <i class="fas fa-envelope"></i>
+                Contact
+            </a>
+        </div>
+
+        <div id="login-container" class="login-container active">
+            <h2 style="font-size: 1rem; margin-bottom: 12px; text-align: center;">Access Quiz</h2>
+            <p style="text-align: center; margin-bottom: 15px;">Sign in to start the quiz</p>
+            <button id="google-signin-btn" class="btn btn-primary" style="width: 100%; display: flex; align-items: center; justify-content: center; font-size: 1rem;">
+                <i class="fab fa-google" style="font-size: 1.2rem; margin-right: 8px;"></i> Sign In with Google
+            </button>
+            <div style="text-align: center; margin: 15px 0; font-size: 0.9rem;">or</div>
+            <div class="form-group">
+                <label for="access-code">Access Code</label>
+                <input type="password" id="access-code" class="form-control" placeholder="Enter your access code">
+            </div>
+            <button id="login-btn" class="btn btn-primary" style="width: 100%;">Enter Quiz</button>
+            
+            <div class="developer-options">
+                <h3 style="font-size: 0.9rem;">Developer Access</h3>
+                <div class="form-group">
+                    <label for="dev-access-code">Developer Access Code</label>
+                    <input type="password" id="dev-access-code" class="form-control" placeholder="Enter developer access code">
+                </div>
+                <button id="dev-login-btn" class="btn btn-warning" style="width: 100%;">Developer Login</button>
+            </div>
+        </div>
+
+        <div id="confirmation-dialog" class="confirmation-dialog">
+            <h3>Would you like to start the quiz?</h3>
+            <p>You are about to begin the Pre-Medix 2025 quiz. Make sure you are ready before proceeding.</p>
+            <div class="confirmation-buttons">
+                <button id="confirm-start" class="btn btn-success">Yes, Start Quiz</button>
+                <button id="cancel-start" class="btn btn-danger">Cancel</button>
+            </div>
+        </div>
+
+        <div id="student-form-container" class="student-form-container">
+            <h2 style="font-size: 1rem; margin-bottom: 12px;">Student Information</h2>
+            <div class="form-group">
+                <label for="student-name">Student Name</label>
+                <input type="text" id="student-name" class="form-control" placeholder="Enter your full name">
+            </div>
+            <div class="form-group">
+                <label for="father-name">Father's Name</label>
+                <input type="text" id="father-name" class="form-control" placeholder="Enter your father's name">
+            </div>
+            <div class="form-group">
+                <label for="mdcat-appearance">MDCAT Appearance</label>
+                <select id="mdcat-appearance" class="form-control">
+                    <option value="">Select your status</option>
+                    <option value="Fresh">Fresh</option>
+                    <option value="Repeater">Repeater</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="fsc-marks">FSC Marks Obtained</label>
+                <div style="display: flex; gap: 6px;">
+                    <input type="number" id="fsc-marks" class="form-control" placeholder="Marks">
+                    <select id="fsc-total" class="form-control">
+                        <option value="1100">Out of 1100</option>
+                        <option value="1200">Out of 1200</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="metric-marks">Metric Marks Obtained</label>
+                <div style="display: flex; gap: 6px;">
+                    <input type="number" id="metric-marks" class="form-control" placeholder="Marks">
+                    <select id="metric-total" class="form-control">
+                        <option value="1100">Out of 1100</option>
+                        <option value="1200">Out of 1200</option>
+                    </select>
+                </div>
+            </div>
+            <button id="start-quiz-btn" class="btn btn-primary" style="width: 100%;">Start Quiz</button>
+        </div>
+
+        <div id="quiz-container" class="quiz-container">
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div id="progress" class="progress" style="width: 0%;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.7rem;">
+                    <span>Progress: <span id="progress-text">0</span>/<span id="total-questions">0</span></span>
+                    <span>Time: <span id="timer" class="timer">10:00</span></span>
+                </div>
+            </div>
+
+            <div class="question-menu" id="question-menu">
+                </div>
+
+            <div class="quiz-content">
+                <div id="question" class="question"></div>
+                <div class="options-container" id="options-container"></div>
+            </div>
+
+            <div class="navigation-buttons">
+                <button id="prev-btn" class="btn btn-primary">
+                    <i class="fas fa-arrow-left"></i>
+                    Prev
+                </button>
+                <button id="skip-btn" class="btn btn-warning">
+                    Skip
+                    <i class="fas fa-forward"></i>
+                </button>
+                <button id="next-btn" class="btn btn-primary">
+                    Next
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <button id="submit-quiz-btn" class="btn btn-danger">
+                    Submit
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="results-container" class="results-container">
+            <div class="student-info" id="student-info-display">
+                </div>
+
+            <h2 style="font-size: 1rem; margin-bottom: 12px;">Quiz Results</h2>
+            <table class="results-table">
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td>Total Correct</td>
+                    <td id="total-correct">0</td>
+                </tr>
+                <tr>
+                    <td>Total Incorrect</td>
+                    <td id="total-incorrect">0</td>
+                </tr>
+                <tr>
+                    <td>Total Skipped</td>
+                    <td id="total-skipped">0</td>
+                </tr>
+                <tr>
+                    <td>Marks Obtained</td>
+                    <td id="marks-obtained">0</td>
+                </tr>
+                <tr>
+                    <td>Percentage</td>
+                    <td id="percentage">0%</td>
+                </tr>
+            </table>
+
+            <div class="navigation-buttons" style="justify-content: center; margin-top: 20px;">
+                <button id="retake-quiz-btn" class="btn btn-primary">
+                    <i class="fas fa-redo"></i>
+                    Retake
+                </button>
+                <button id="view-reasoning-btn" class="btn btn-success">
+                    Reasoning
+                    <i class="fas fa-info-circle"></i>
+                </button>
+            </div>
+
+            <div id="reasoning-container" class="reasoning-container" style="display: none;">
+                <h2 style="font-size: 1rem; margin-bottom: 12px;">Detailed Reasoning</h2>
+                <div id="reasoning-content">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import the functions you need from the Firebase SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+          apiKey: "AIzaSyCmKvl9aeHwus6WJI0kV_R8F1UE07Zz0AU",
+          authDomain: "pahsj-abaec.firebaseapp.com",
+          projectId: "pahsj-abaec",
+          storageBucket: "pahsj-abaec.firebasestorage.app",
+          messagingSenderId: "481135349656",
+          appId: "1:481135349656:web:f3f3a6a341b6621e8765ed",
+          measurementId: "G-5X677L60WQ"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // Quiz data - in a real application, this would come from a server
+        const quizData = {
+            title: "Pre-Medix 2025 Biology Quiz",
+            testNo: "Pre-Medix-2030",
+            questions: [
+                {
+                    id: 1,
+                    question: "Which of the following is the basic unit of life?",
+                    options: ["Cell", "Tissue", "Organ", "Organ System"],
+                    correctAnswer: 0,
+                    reasoning: "The cell is the basic structural and functional unit of all living organisms. This is a fundamental concept in biology known as the cell theory, which states that all living things are composed of cells, and that cells arise from pre-existing cells."
+                },
+                {
+                    id: 2,
+                    question: "Which organelle is responsible for cellular respiration?",
+                    options: ["Nucleus", "Mitochondria", "Chloroplast", "Endoplasmic Reticulum"],
+                    correctAnswer: 1,
+                    reasoning: "Mitochondria are known as the powerhouses of the cell. They are responsible for cellular respiration, the process that generates ATP (adenosine triphosphate) from nutrients through a series of biochemical reactions involving oxygen."
+                },
+                {
+                    id: 3,
+                    question: "Which of the following is not a type of RNA?",
+                    options: ["mRNA", "tRNA", "rRNA", "dRNA"],
+                    correctAnswer: 3,
+                    reasoning: "The three main types of RNA are messenger RNA (mRNA), transfer RNA (tRNA), and ribosomal RNA (rRNA). dRNA is not a recognized type of RNA; DNA is deoxyribonucleic acid, which is different from RNA."
+                },
+                {
+                    id: 4,
+                    question: "What is the primary function of the circulatory system?",
+                    options: ["Gas exchange", "Transport of substances", "Waste elimination", "Protection from pathogens"],
+                    correctAnswer: 1,
+                    reasoning: "The primary function of the circulatory system is to transport substances throughout the body. This includes oxygen, nutrients, hormones, and waste products. While it does participate in gas exchange, waste elimination, and protection, its main role is transportation."
+                }
+                // More questions can be added here
+            ]
+        };
+
+        // Application state
+        const state = {
+            currentQuestion: 0,
+            userAnswers: Array(quizData.questions.length).fill(null),
+            skippedQuestions: [],
+            startTime: null,
+            studentData: null,
+            timerInterval: null,
+            totalTime: 600, // 10 minutes in seconds
+            remainingTime: 600,
+            isDeveloper: false
+        };
+
+        // DOM Elements
+        const loginContainer = document.getElementById('login-container');
+        const studentFormContainer = document.getElementById('student-form-container');
+        const quizContainer = document.getElementById('quiz-container');
+        const resultsContainer = document.getElementById('results-container');
+        const confirmationDialog = document.getElementById('confirmation-dialog');
+        const questionMenu = document.getElementById('question-menu');
+        const questionElement = document.getElementById('question');
+        const optionsContainer = document.getElementById('options-container');
+        const progressElement = document.getElementById('progress');
+        const progressTextElement = document.getElementById('progress-text');
+        const totalQuestionsElement = document.getElementById('total-questions');
+        const timerElement = document.getElementById('timer');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const submitQuizBtn = document.getElementById('submit-quiz-btn');
+        const studentInfoDisplay = document.getElementById('student-info-display');
+        const totalCorrectElement = document.getElementById('total-correct');
+        const totalIncorrectElement = document.getElementById('total-incorrect');
+        const totalSkippedElement = document.getElementById('total-skipped');
+        const marksObtainedElement = document.getElementById('marks-obtained');
+        const percentageElement = document.getElementById('percentage');
+        const reasoningContainer = document.getElementById('reasoning-container');
+        const reasoningContent = document.getElementById('reasoning-content');
+        const viewReasoningBtn = document.getElementById('view-reasoning-btn');
+        const retakeQuizBtn = document.getElementById('retake-quiz-btn');
+        const loginBtn = document.getElementById('login-btn');
+        const devLoginBtn = document.getElementById('dev-login-btn');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const confirmStartBtn = document.getElementById('confirm-start');
+        const cancelStartBtn = document.getElementById('cancel-start');
+        const accessCodeInput = document.getElementById('access-code');
+        const devAccessCodeInput = document.getElementById('dev-access-code');
+        
+        // New DOM element for Google Sign-In button
+        const googleSignInBtn = document.getElementById('google-signin-btn');
+
+        // Initialize the application
+        function init() {
+            totalQuestionsElement.textContent = quizData.questions.length;
+            createQuestionMenu();
+            
+            // Event listeners
+            loginBtn.addEventListener('click', handleLogin);
+            devLoginBtn.addEventListener('click', handleDevLogin);
+            startQuizBtn.addEventListener('click', startQuiz);
+            prevBtn.addEventListener('click', goToPreviousQuestion);
+            nextBtn.addEventListener('click', goToNextQuestion);
+            skipBtn.addEventListener('click', skipQuestion);
+            submitQuizBtn.addEventListener('click', submitQuiz);
+            viewReasoningBtn.addEventListener('click', toggleReasoning);
+            retakeQuizBtn.addEventListener('click', retakeQuiz);
+            confirmStartBtn.addEventListener('click', confirmStart);
+            cancelStartBtn.addEventListener('click', cancelStart);
+            
+            // New event listener for Google Sign-In
+            if (googleSignInBtn) {
+                googleSignInBtn.addEventListener('click', signInWithGoogle);
+            }
+        
+            // Check for user session on page load
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    console.log('User is authenticated:', user);
+                    loginContainer.classList.remove('active');
+                    confirmationDialog.classList.add('active');
+                    
+                    // Populate student form with user's Google info
+                    document.getElementById('student-name').value = user.displayName || user.email;
+                } else {
+                    console.log('User is not authenticated.');
+                    loginContainer.classList.add('active');
+                    studentFormContainer.classList.remove('active');
+                    quizContainer.classList.remove('active');
+                    resultsContainer.classList.remove('active');
+                }
+            });
+        }
+
+        // Handle student login
+        function handleLogin() {
+            const accessCode = accessCodeInput.value.trim();
+            if (accessCode === 'Pre-Medix-2030') {
+                // Show confirmation dialog instead of directly proceeding
+                loginContainer.classList.remove('active');
+                confirmationDialog.classList.add('active');
+            } else {
+                alert('Invalid access code. Please try again.');
+            }
+        }
+
+        // Handle developer login
+        function handleDevLogin() {
+            const accessCode = devAccessCodeInput.value.trim();
+            if (accessCode === 'Dev-PreMedix-2025') {
+                state.isDeveloper = true;
+                
+                // Bypass student form for developer
+                state.studentData = {
+                    studentName: "Developer Access",
+                    fatherName: "N/A",
+                    mdcatAppearance: "Developer",
+                    fscMarks: "N/A",
+                    metricMarks: "N/A"
+                };
+
+                loginContainer.classList.remove('active');
+                quizContainer.classList.add('active');
+                
+                // Start the quiz directly
+                showQuestion(0);
+                startTimer();
+            } else {
+                alert('Invalid developer access code. Please try again.');
+            }
+        }
+
+        // Confirm quiz start
+        function confirmStart() {
+            confirmationDialog.classList.remove('active');
+            studentFormContainer.classList.add('active');
+        }
+
+        // Cancel quiz start
+        function cancelStart() {
+            confirmationDialog.classList.remove('active');
+            loginContainer.classList.add('active');
+        }
+
+        // New function to handle Google Sign-In with Firebase
+        async function signInWithGoogle() {
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                console.error("Error signing in with Google:", error.message);
+                alert('Error signing in with Google: ' + error.message);
+            }
+        }
+
+        // Start the quiz after collecting student data
+        function startQuiz() {
+            // Collect student data
+            const studentName = document.getElementById('student-name').value;
+            const fatherName = document.getElementById('father-name').value;
+            const mdcatAppearance = document.getElementById('mdcat-appearance').value;
+            const fscMarks = document.getElementById('fsc-marks').value;
+            const fscTotal = document.getElementById('fsc-total').value;
+            const metricMarks = document.getElementById('metric-marks').value;
+            const metricTotal = document.getElementById('metric-total').value;
+
+            if (!studentName || !fatherName || !mdcatAppearance || !fscMarks || !metricMarks) {
+                alert('Please fill all the required fields.');
+                return;
+            }
+
+            state.studentData = {
+                studentName,
+                fatherName,
+                mdcatAppearance,
+                fscMarks: `${fscMarks}/${fscTotal}`,
+                metricMarks: `${metricMarks}/${metricTotal}`
+            };
+
+            studentFormContainer.classList.remove('active');
+            quizContainer.classList.add('active');
+            
+            // Display student info
+            displayStudentInfo();
+            
+            // Start the quiz
+            showQuestion(0);
+            startTimer();
+        }
+
+        // Display student information
+        function displayStudentInfo() {
+            studentInfoDisplay.innerHTML = `
+                <h3>Student Information</h3>
+                <p><strong>Name:</strong> ${state.studentData.studentName}</p>
+                <p><strong>Father's Name:</strong> ${state.studentData.fatherName}</p>
+                <p><strong>MDCAT Appearance:</strong> ${state.studentData.mdcatAppearance}</p>
+                <p><strong>FSC Marks:</strong> ${state.studentData.fscMarks}</p>
+                <p><strong>Metric Marks:</strong> ${state.studentData.metricMarks}</p>
+            `;
+        }
+
+        // Create question navigation menu
+        function createQuestionMenu() {
+            questionMenu.innerHTML = '';
+            quizData.questions.forEach((question, index) => {
+                const questionNumber = document.createElement('div');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = index + 1;
+                questionNumber.addEventListener('click', () => showQuestion(index));
+                questionMenu.appendChild(questionNumber);
+            });
+        }
+
+        // Show a specific question
+        function showQuestion(index) {
+            if (index < 0 || index >= quizData.questions.length) return;
+            
+            state.currentQuestion = index;
+            const question = quizData.questions[index];
+            
+            // Update question text
+            questionElement.textContent = `${index + 1}. ${question.question}`;
+            
+            // Update options
+            optionsContainer.innerHTML = '';
+            question.options.forEach((option, optionIndex) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'option';
+                if (state.userAnswers[index] === optionIndex) {
+                    optionElement.classList.add('selected');
+                }
+                optionElement.textContent = option;
+                optionElement.addEventListener('click', () => selectOption(optionIndex));
+                optionsContainer.appendChild(optionElement);
+            });
+            
+            // Update navigation buttons
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === quizData.questions.length - 1;
+            
+            // Update question menu
+            document.querySelectorAll('.question-number').forEach((number, i) => {
+                number.classList.remove('current');
+                number.classList.remove('answered');
+                number.classList.remove('skipped');
+                
+                if (i === index) {
+                    number.classList.add('current');
+                }
+                
+                if (state.userAnswers[i] !== null) {
+                    number.classList.add('answered');
+                } else if (state.skippedQuestions.includes(i)) {
+                    number.classList.add('skipped');
+                }
+            });
+            
+            // Update progress
+            const progress = ((index + 1) / quizData.questions.length) * 100;
+            progressElement.style.width = `${progress}%`;
+            progressTextElement.textContent = index + 1;
+        }
+
+        // Select an option
+        function selectOption(optionIndex) {
+            state.userAnswers[state.currentQuestion] = optionIndex;
+            
+            // Update UI
+            document.querySelectorAll('.option').forEach((option, index) => {
+                if (index === optionIndex) {
+                    option.classList.add('selected');
+                } else {
+                    option.classList.remove('selected');
+                }
+            });
+            
+            // Update question menu
+            document.querySelectorAll('.question-number')[state.currentQuestion].classList.add('answered');
+        }
+
+        // Go to the next question
+        function goToNextQuestion() {
+            showQuestion(state.currentQuestion + 1);
+        }
+
+        // Go to the previous question
+        function goToPreviousQuestion() {
+            showQuestion(state.currentQuestion - 1);
+        }
+
+        // Skip the current question
+        function skipQuestion() {
+            if (!state.skippedQuestions.includes(state.currentQuestion)) {
+                state.skippedQuestions.push(state.currentQuestion);
+            }
+            
+            // Update question menu
+            document.querySelectorAll('.question-number')[state.currentQuestion].classList.add('skipped');
+            
+            // Move to next question if available
+            if (state.currentQuestion < quizData.questions.length - 1) {
+                goToNextQuestion();
+            }
+        }
+
+        // Start the timer
+        function startTimer() {
+            state.startTime = Date.now();
+            state.remainingTime = state.totalTime;
+            
+            updateTimerDisplay();
+            
+            state.timerInterval = setInterval(() => {
+                state.remainingTime--;
+                
+                if (state.remainingTime <= 0) {
+                    clearInterval(state.timerInterval);
+                    submitQuiz();
+                    return;
+                }
+                
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        // Update timer display
+        function updateTimerDisplay() {
+            const minutes = Math.floor(state.remainingTime / 60);
+            const seconds = state.remainingTime % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Change color when time is running out
+            if (state.remainingTime < 60) {
+                timerElement.style.color = 'red';
+            }
+        }
+
+        // Submit the quiz
+        function submitQuiz() {
+            clearInterval(state.timerInterval);
+            
+            // Calculate results
+            let correct = 0;
+            let incorrect = 0;
+            let skipped = 0;
+            
+            state.userAnswers.forEach((answer, index) => {
+                if (answer === null) {
+                    skipped++;
+                } else if (answer === quizData.questions[index].correctAnswer) {
+                    correct++;
+                } else {
+                    incorrect++;
+                }
+            });
+            
+            const totalMarks = correct * 1; // 1 mark per question
+            const percentage = ((correct / quizData.questions.length) * 100).toFixed(2);
+            
+            // Display results
+            totalCorrectElement.textContent = correct;
+            totalIncorrectElement.textContent = incorrect;
+            totalSkippedElement.textContent = skipped;
+            marksObtainedElement.textContent = totalMarks;
+            percentageElement.textContent = `${percentage}%`;
+            
+            // Show results container
+            quizContainer.classList.remove('active');
+            resultsContainer.classList.add('active');
+        }
+
+        // Toggle reasoning display
+        function toggleReasoning() {
+            if (reasoningContainer.style.display === 'none') {
+                // Generate reasoning content
+                reasoningContent.innerHTML = '';
+                quizData.questions.forEach((question, index) => {
+                    const userAnswer = state.userAnswers[index];
+                    const isCorrect = userAnswer === question.correctAnswer;
+                    
+                    const reasoningItem = document.createElement('div');
+                    reasoningItem.className = 'reasoning-item';
+                    reasoningItem.innerHTML = `
+                        <div class="reasoning-question">${index + 1}. ${question.question}</div>
+                        <div class="reasoning-answer">Correct Answer: ${question.options[question.correctAnswer]}</div>
+                        <div>Your Answer: ${userAnswer !== null ? question.options[userAnswer] : 'Skipped'} 
+                        ${userAnswer !== null ? (isCorrect ? '<span style="color:green">(Correct)</span>' : '<span style="color:red">(Incorrect)</span>') : ''}</div>
+                        <div><strong>Reasoning:</strong> ${question.reasoning}</div>
+                    `;
+                    reasoningContent.appendChild(reasoningItem);
+                });
+                
+                reasoningContainer.style.display = 'block';
+                viewReasoningBtn.textContent = 'Hide Reasoning';
+            } else {
+                reasoningContainer.style.display = 'none';
+                viewReasoningBtn.textContent = 'View Reasoning';
+            }
+        }
+
+        // Retake the quiz
+        function retakeQuiz() {
+            if (confirm('Are you sure you want to retake the quiz? Your current progress will be lost.')) {
+                // Reset state
+                state.currentQuestion = 0;
+                state.userAnswers = Array(quizData.questions.length).fill(null);
+                state.skippedQuestions = [];
+                state.remainingTime = state.totalTime;
+                state.isDeveloper = false;
+                
+                // Reset UI
+                document.querySelectorAll('.question-number').forEach(number => {
+                    number.classList.remove('answered', 'skipped', 'current');
+                });
+                
+                // Show login form
+                resultsContainer.classList.remove('active');
+                loginContainer.classList.add('active');
+                
+                // Reset form inputs
+                accessCodeInput.value = '';
+                devAccessCodeInput.value = '';
+                document.getElementById('student-name').value = '';
+                document.getElementById('father-name').value = '';
+                document.getElementById('mdcat-appearance').value = '';
+                document.getElementById('fsc-marks').value = '';
+                document.getElementById('metric-marks').value = '';
+            }
+        }
+
+        // Initialize the application when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
